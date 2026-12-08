@@ -32,4 +32,11 @@ contract DSCEngineTest is Test {
 
     assert(depositAmount == amountCollateral);
   }
+
+  function testDSCEngineRevertWhenUserDepositsZeroCollateral() public {
+    vm.prank(USER);
+    uint256 amountCollateral = 0 ether;
+    vm.expectRevert(DSCEngine.DSCEngine__NeedsMoreThanZero.selector);
+    dscEngine.mintDsc(tokenCollateralAddress, amountCollateral);
+  }
 }
