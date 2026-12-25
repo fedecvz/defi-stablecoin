@@ -6,6 +6,7 @@ import {AggregatorV3Interface} from "@chainlink/contracts/src/v0.8/shared/interf
 import {DecentralizedStableCoin} from "./DecentralizedStableCoin.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
+import {IERC20Metadata} from "@openzeppelin/contracts/token/ERC20/extensions/IERC20Metadata.sol";
 import {OracleLib} from "./OracleLib.sol";
 
 /**
@@ -178,8 +179,8 @@ contract DSCEngine is ReentrancyGuard {
   function _getUsdValue(address token, uint256 amount) public view returns (uint256) {
     AggregatorV3Interface priceFeed = AggregatorV3Interface(s_priceFeeds[token]);
     (, int256 price,,,) = priceFeed.staleCheckLatestRoundData();
-    uint256 priceUint256 = uint256(price);
+    uint256 tokenPrecision = 10 ** IERC20Metadata(token).decimals();
 
-    return ((priceUint256 *  ADDITIONAL_FEED_PRECISION) * amount)/ PRECISION; 
+    return (uint256(price) * ADDITIONAL_FEED_PRECISION * amount) / tokenPrecision;
   }
 }
