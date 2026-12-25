@@ -5,13 +5,16 @@ import {Test, console} from "forge-std/Test.sol";
 import {DecentralizedStableCoin} from "../../src/DecentralizedStableCoin.sol";
 import {DSCEngine} from "../../src/DSCEngine.sol";
 import {ERC20Mock} from "@openzeppelin/contracts/mocks/token/ERC20Mock.sol";
+import {MockV3Aggregator} from "@chainlink/contracts/src/v0.8/shared/mocks/MockV3Aggregator.sol";
 
 contract DSCEngineTest is Test {
   DSCEngine public dscEngine;
   DecentralizedStableCoin private dsc;
   address public USER = makeAddr("USER");
   address tokenCollateralAddress;
-  address priceFeedAddress = address(0x456);
+  uint8 private constant FEED_DECIMALS = 8;
+  int256 private constant ETH_USD_PRICE = 2000e8; // $2,000
+  address priceFeedAddress = address(new MockV3Aggregator(FEED_DECIMALS, ETH_USD_PRICE));
   address[] private tokenAddresses;
   address[] private priceFeedAddresses;
   address dscAddress;
@@ -47,5 +50,13 @@ contract DSCEngineTest is Test {
     uint256 amountDscToMint = 0;
     vm.expectRevert(DSCEngine.DSCEngine__NeedsMoreThanZero.selector);
     dscEngine.mintDsc(amountDscToMint);
+  }
+
+  function testGetUsdValueOfCollateralToken() public {
+    uint256 collateralAmount = 10 ether;
+    uint256 expectedCollateralUsdValue = 20_000e18; // 10 ETH * $2,000
+
+    uint256 collateralUsdValue = dscEngine._getUsdValue(tokenCollateralAddress, collateralAmount);
+    assertEq(collateralUsdValue, expectedCollateralUsdValue);
   }
 }
