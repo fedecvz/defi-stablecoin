@@ -5,6 +5,7 @@ import {Test, console} from "forge-std/Test.sol";
 import {DecentralizedStableCoin} from "../../src/DecentralizedStableCoin.sol";
 import {DSCEngine} from "../../src/DSCEngine.sol";
 import {ERC20Mock} from "@openzeppelin/contracts/mocks/token/ERC20Mock.sol";
+import {WBTCMock} from "../mocks/WBTCMock.sol";
 import {MockV3Aggregator} from "@chainlink/contracts/src/v0.8/shared/mocks/MockV3Aggregator.sol";
 
 contract DSCEngineTest is Test {
@@ -16,7 +17,7 @@ contract DSCEngineTest is Test {
   int256 private constant WETH_USD_PRICE = 2000e8; // $2,000
   address mockedWbtcCollateralAddress;
   uint8 private constant WBTC_FEED_DECIMALS = 8;
-  int256 private constant WBTC_USD_PRICE = 90_000e8; // $90,000
+  int256 private constant WBTC_USD_PRICE = 40_000e8; // $40,000
   address priceFeedWethAddress = address(new MockV3Aggregator(WETH_FEED_DECIMALS, WETH_USD_PRICE));
   address priceFeedWbtcAddress = address(new MockV3Aggregator(WBTC_FEED_DECIMALS, WBTC_USD_PRICE));
   address[] private tokenAddresses;
@@ -25,6 +26,7 @@ contract DSCEngineTest is Test {
 
   function setUp() external {
     mockedWethCollateralAddress = address(new ERC20Mock());
+    mockedWbtcCollateralAddress = address(new WBTCMock());
     tokenAddresses = [mockedWethCollateralAddress, mockedWbtcCollateralAddress];
     priceFeedAddresses = [priceFeedWethAddress, priceFeedWbtcAddress];
     dsc = new DecentralizedStableCoin();
@@ -65,6 +67,25 @@ contract DSCEngineTest is Test {
   }
 
   function testReturnsTotalCollateralValueInUsd() public {
+    uint256 wethAmountCollateral = 5 ether;
+    uint256 wbtcAmountCollateral = 2e8; // 2 WBTC (8 decimals)
+    uint256 wethUsdValueCollateral = 10_000e18; // 5 WETH * $2,000
+    uint256 wbtcUsdValueCollateral = 80_000e18; // 2 WBTC * $40,000
+    uint256 expectedTotalCollateralUsd = wethUsdValueCollateral + wbtcUsdValueCollateral;
 
+    ERC20Mock(mockedWethCollateralAddress).mint(USER, wethAmountCollateral);
+    WBTCMock(mockedWbtcCollateralAddress).mint(USER, wbtcAmountCollateral);
+
+    vm.startPrank(USER);
+    ERC20Mock(mockedWethCollateralAddress).approve(address(dscEngine), wethAmountCollateral);
+    WBTCMock(mockedWbtcCollateralAddress).approve(address(dscEngine), wbtcAmountCollateral);
+
+    dscEngine.depositCollateral(mockedWethCollateralAddress, wethAmountCollateral);
+    dscEngine.depositCollateral(mockedWbtcCollateralAddress, wbtcAmountCollateral);
+    vm.stopPrank();
+
+    uint256 totalCollateralUsd = dscEngine.getAccountCollateralValue(USER);
+
+    assertEq(totalCollateralUsd, expectedTotalCollateralUsd);
   }
 }
