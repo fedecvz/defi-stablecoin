@@ -11,7 +11,7 @@ contract DSCEngineTest is Test {
   DSCEngine public dscEngine;
   DecentralizedStableCoin private dsc;
   address public USER = makeAddr("USER");
-  address tokenCollateralAddress;
+  address mockedEthCollateralAddress;
   uint8 private constant FEED_DECIMALS = 8;
   int256 private constant ETH_USD_PRICE = 2000e8; // $2,000
   address priceFeedAddress = address(new MockV3Aggregator(FEED_DECIMALS, ETH_USD_PRICE));
@@ -20,8 +20,8 @@ contract DSCEngineTest is Test {
   address dscAddress;
 
   function setUp() external {
-    tokenCollateralAddress = address(new ERC20Mock());
-    tokenAddresses.push(tokenCollateralAddress);
+    mockedEthCollateralAddress = address(new ERC20Mock());
+    tokenAddresses.push(mockedEthCollateralAddress);
     priceFeedAddresses.push(priceFeedAddress);
     dsc = new DecentralizedStableCoin();
     dscEngine = new DSCEngine(
@@ -31,15 +31,15 @@ contract DSCEngineTest is Test {
   
   function testDSCEngineRecordDepositWhenUserDepositsCollateral() public {
     uint256 amountCollateral = 10 ether;
-    ERC20Mock(tokenCollateralAddress).mint(USER, amountCollateral);
+    ERC20Mock(mockedEthCollateralAddress).mint(USER, amountCollateral);
 
     vm.startPrank(USER);
-    ERC20Mock(tokenCollateralAddress).approve(address(dscEngine), amountCollateral);
+    ERC20Mock(mockedEthCollateralAddress).approve(address(dscEngine), amountCollateral);
     vm.expectEmit(true, true, false, true, address(dscEngine));
-    emit DSCEngine.CollateralDeposited(USER, tokenCollateralAddress, amountCollateral);
+    emit DSCEngine.CollateralDeposited(USER, mockedEthCollateralAddress, amountCollateral);
 
-    dscEngine.depositCollateral(tokenCollateralAddress, amountCollateral);
-    uint256 depositAmount = dscEngine.getDeposit(USER, tokenCollateralAddress);
+    dscEngine.depositCollateral(mockedEthCollateralAddress, amountCollateral);
+    uint256 depositAmount = dscEngine.getDeposit(USER, mockedEthCollateralAddress);
     vm.stopPrank();
 
     assert(depositAmount == amountCollateral);
@@ -56,7 +56,11 @@ contract DSCEngineTest is Test {
     uint256 collateralAmount = 10 ether;
     uint256 expectedCollateralUsdValue = 20_000e18; // 10 ETH * $2,000
 
-    uint256 collateralUsdValue = dscEngine._getUsdValue(tokenCollateralAddress, collateralAmount);
+    uint256 collateralUsdValue = dscEngine._getUsdValue(mockedEthCollateralAddress, collateralAmount);
     assertEq(collateralUsdValue, expectedCollateralUsdValue);
+  }
+
+  function testReturnsTotalCollateralValueInUsd() public {
+
   }
 }
