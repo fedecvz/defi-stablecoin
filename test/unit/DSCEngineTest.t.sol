@@ -14,7 +14,10 @@ contract DSCEngineTest is Test {
   address mockedEthCollateralAddress;
   uint8 private constant FEED_DECIMALS = 8;
   int256 private constant ETH_USD_PRICE = 2000e8; // $2,000
-  address priceFeedAddress = address(new MockV3Aggregator(FEED_DECIMALS, ETH_USD_PRICE));
+  address mockedBtcCollateralAddress;
+  uint8 private constant BTC_FEED_DECIMALS = 8;
+  int256 private constant BTC_USD_PRICE = 90_000e8; // $90,000
+  address priceFeedEthAddress = address(new MockV3Aggregator(FEED_DECIMALS, ETH_USD_PRICE));
   address[] private tokenAddresses;
   address[] private priceFeedAddresses;
   address dscAddress;
@@ -22,7 +25,7 @@ contract DSCEngineTest is Test {
   function setUp() external {
     mockedEthCollateralAddress = address(new ERC20Mock());
     tokenAddresses.push(mockedEthCollateralAddress);
-    priceFeedAddresses.push(priceFeedAddress);
+    priceFeedAddresses.push(priceFeedEthAddress);
     dsc = new DecentralizedStableCoin();
     dscEngine = new DSCEngine(
       tokenAddresses, priceFeedAddresses, address(dsc)
