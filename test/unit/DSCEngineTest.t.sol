@@ -11,21 +11,22 @@ contract DSCEngineTest is Test {
   DSCEngine public dscEngine;
   DecentralizedStableCoin private dsc;
   address public USER = makeAddr("USER");
-  address mockedEthCollateralAddress;
-  uint8 private constant FEED_DECIMALS = 8;
-  int256 private constant ETH_USD_PRICE = 2000e8; // $2,000
-  address mockedBtcCollateralAddress;
-  uint8 private constant BTC_FEED_DECIMALS = 8;
-  int256 private constant BTC_USD_PRICE = 90_000e8; // $90,000
-  address priceFeedEthAddress = address(new MockV3Aggregator(FEED_DECIMALS, ETH_USD_PRICE));
+  address mockedWethCollateralAddress;
+  uint8 private constant WETH_FEED_DECIMALS = 8;
+  int256 private constant WETH_USD_PRICE = 2000e8; // $2,000
+  address mockedWbtcCollateralAddress;
+  uint8 private constant WBTC_FEED_DECIMALS = 8;
+  int256 private constant WBTC_USD_PRICE = 90_000e8; // $90,000
+  address priceFeedWethAddress = address(new MockV3Aggregator(WETH_FEED_DECIMALS, WETH_USD_PRICE));
+  address priceFeedWbtcAddress = address(new MockV3Aggregator(WBTC_FEED_DECIMALS, WBTC_USD_PRICE));
   address[] private tokenAddresses;
   address[] private priceFeedAddresses;
   address dscAddress;
 
   function setUp() external {
-    mockedEthCollateralAddress = address(new ERC20Mock());
-    tokenAddresses.push(mockedEthCollateralAddress);
-    priceFeedAddresses.push(priceFeedEthAddress);
+    mockedWethCollateralAddress = address(new ERC20Mock());
+    tokenAddresses = [mockedWethCollateralAddress, mockedWbtcCollateralAddress];
+    priceFeedAddresses = [priceFeedWethAddress, priceFeedWbtcAddress];
     dsc = new DecentralizedStableCoin();
     dscEngine = new DSCEngine(
       tokenAddresses, priceFeedAddresses, address(dsc)
@@ -34,15 +35,15 @@ contract DSCEngineTest is Test {
   
   function testDSCEngineRecordDepositWhenUserDepositsCollateral() public {
     uint256 amountCollateral = 10 ether;
-    ERC20Mock(mockedEthCollateralAddress).mint(USER, amountCollateral);
+    ERC20Mock(mockedWethCollateralAddress).mint(USER, amountCollateral);
 
     vm.startPrank(USER);
-    ERC20Mock(mockedEthCollateralAddress).approve(address(dscEngine), amountCollateral);
+    ERC20Mock(mockedWethCollateralAddress).approve(address(dscEngine), amountCollateral);
     vm.expectEmit(true, true, false, true, address(dscEngine));
-    emit DSCEngine.CollateralDeposited(USER, mockedEthCollateralAddress, amountCollateral);
+    emit DSCEngine.CollateralDeposited(USER, mockedWethCollateralAddress, amountCollateral);
 
-    dscEngine.depositCollateral(mockedEthCollateralAddress, amountCollateral);
-    uint256 depositAmount = dscEngine.getDeposit(USER, mockedEthCollateralAddress);
+    dscEngine.depositCollateral(mockedWethCollateralAddress, amountCollateral);
+    uint256 depositAmount = dscEngine.getDeposit(USER, mockedWethCollateralAddress);
     vm.stopPrank();
 
     assert(depositAmount == amountCollateral);
@@ -59,7 +60,7 @@ contract DSCEngineTest is Test {
     uint256 collateralAmount = 10 ether;
     uint256 expectedCollateralUsdValue = 20_000e18; // 10 ETH * $2,000
 
-    uint256 collateralUsdValue = dscEngine._getUsdValue(mockedEthCollateralAddress, collateralAmount);
+    uint256 collateralUsdValue = dscEngine._getUsdValue(mockedWethCollateralAddress, collateralAmount);
     assertEq(collateralUsdValue, expectedCollateralUsdValue);
   }
 
