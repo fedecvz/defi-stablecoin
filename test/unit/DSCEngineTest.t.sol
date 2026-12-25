@@ -73,19 +73,19 @@ contract DSCEngineTest is Test {
     uint256 wbtcUsdValueCollateral = 80_000e18; // 2 WBTC * $40,000
     uint256 expectedTotalCollateralUsd = wethUsdValueCollateral + wbtcUsdValueCollateral;
 
-    ERC20Mock(mockedWethCollateralAddress).mint(USER, wethAmountCollateral);
-    WBTCMock(mockedWbtcCollateralAddress).mint(USER, wbtcAmountCollateral);
-
-    vm.startPrank(USER);
-    ERC20Mock(mockedWethCollateralAddress).approve(address(dscEngine), wethAmountCollateral);
-    WBTCMock(mockedWbtcCollateralAddress).approve(address(dscEngine), wbtcAmountCollateral);
-
-    dscEngine.depositCollateral(mockedWethCollateralAddress, wethAmountCollateral);
-    dscEngine.depositCollateral(mockedWbtcCollateralAddress, wbtcAmountCollateral);
-    vm.stopPrank();
+    _deposit(mockedWethCollateralAddress, wethAmountCollateral, USER);
+    _deposit(mockedWbtcCollateralAddress, wbtcAmountCollateral, USER);
 
     uint256 totalCollateralUsd = dscEngine.getAccountCollateralValue(USER);
 
     assertEq(totalCollateralUsd, expectedTotalCollateralUsd);
+  }
+
+  function _deposit(address collateralAddress, uint256 amountCollateral, address user) private {
+    ERC20Mock(collateralAddress).mint(user, amountCollateral);
+    vm.startPrank(user);
+    ERC20Mock(collateralAddress).approve(address(dscEngine), amountCollateral);
+    dscEngine.depositCollateral(collateralAddress, amountCollateral);
+    vm.stopPrank();
   }
 }
